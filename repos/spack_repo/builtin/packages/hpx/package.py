@@ -205,16 +205,28 @@ class Hpx(CMakePackage, CudaPackage, ROCmPackage):
     # HPX 2.x uses Spack's stdexec instead of letting HPX fetch it
     depends_on("stdexec@0.11.0", when="@2,master ~cuda")
     # With +cuda, stdexec needs the nvcc workarounds HPX applies when it fetches
-    # stdexec (cmake/HPX_Stdexec*Nvcc*.patch), rebased onto 0.11.0
+    # stdexec (cmake/HPX_Stdexec*Nvcc*.patch). The first two are HPX's own patches;
+    # the last two do not apply to stdexec 0.11.0 and were rebased onto it.
+    hpx_raw = "https://raw.githubusercontent.com/TheHPXProject/hpx"
     depends_on(
         "stdexec@0.11.0",
         when="@2,master +cuda",
         patches=[
+            patch(
+                f"{hpx_raw}/v2.0.0/cmake/HPX_StdexecAsyncScopeNvcc.patch",
+                sha256="5c2126b2302230a6b6b9a3919d1aca93caa94adb073b2776a776b6278972cca7",
+            ),
+            patch(
+                f"{hpx_raw}/v2.0.0/cmake/HPX_StdexecNvccDiagnostics.patch",
+                sha256="8ad3898b9b688237ff510ac379668b4ce489c747a2772d41f1430c2ef278c87c",
+            ),
+            patch(
+                f"{hpx_raw}/9ffaafe2f5f6096e2cf16e377fce045d67c726b3/cmake/"
+                "HPX_StdexecNvccStructuredBindingSize.patch",
+                sha256="995530e78a5b315243136d5524a8e9ac137b0ba16b53a29d20efc02fef565986",
+            ),
             patch("stdexec-0.11-nvcc-workarounds.patch"),
-            patch("stdexec-0.11-nvcc-async-scope.patch"),
             patch("stdexec-0.11-nvcc-gcc13.patch"),
-            patch("stdexec-0.11-nvcc-diagnostics.patch"),
-            patch("stdexec-0.11-nvcc-structured-binding-size.patch"),
         ],
     )
     # stdexec 0.11.0 removed tag_invoke, which HPX 2.0.0 only re-exported without
@@ -270,8 +282,8 @@ class Hpx(CMakePackage, CudaPackage, ROCmPackage):
 
     def url_for_version(self, version):
         if version >= Version("1.9.0"):
-            return "https://github.com/TheHPXProject/hpx/archive/v{}.tar.gz".format(version)
-        return "https://github.com/TheHPXProject/hpx/archive/{}.tar.gz".format(version)
+            return f"https://github.com/TheHPXProject/hpx/archive/v{version}.tar.gz"
+        return f"https://github.com/TheHPXProject/hpx/archive/{version}.tar.gz"
 
     def instrumentation_args(self):
         args = []
